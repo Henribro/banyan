@@ -1,5 +1,5 @@
-// Avatar d'une personne : sa photo cerclée de la couleur de son genre,
-// ou, sans photo, un cadre vide avec l'icône du genre.
+// A person's avatar: their photo circled in their gender's colour,
+// or, without a photo, an empty frame with the gender icon.
 
 import { Person } from './model';
 import { IconName, icon } from './icons';
@@ -14,7 +14,7 @@ export function avatar(p: Person, size: number): HTMLDivElement {
   return el;
 }
 
-/** Met l'avatar à jour ; ne recharge pas l'image si rien n'a changé. */
+/** Updates the avatar; doesn't reload the image if nothing changed. */
 export function fillAvatar(el: HTMLElement, p: Person, size: number): void {
   const key = `${p.sex}:${p.photo ?? ''}`;
   if (el.dataset.key === key) return;
@@ -29,7 +29,7 @@ export function fillAvatar(el: HTMLElement, p: Person, size: number): void {
   img.alt = '';
   img.draggable = false;
   img.decoding = 'async';
-  img.onerror = empty; // photo introuvable : on retombe sur le cadre
+  img.onerror = empty; // photo not found: fall back to the frame
   img.src = photoUrl(p.photo);
   el.replaceChildren(img);
 }

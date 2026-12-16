@@ -1,10 +1,10 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { fileURLToPath } from 'node:url';
-import { createApi } from './server/api.mjs'; // partagé avec le serveur de démarrage
+import { createApi } from './server/api.mjs'; // shared with the launch server
 
-// Le build produit un unique fichier HTML autonome (JS + CSS inclus), servi par
-// server/index.mjs. En développement, Vite sert la même API de stockage.
+// The build produces a single self-contained HTML file (JS + CSS inlined), served
+// by server/index.mjs. In development, Vite serves the same storage API.
 export default defineConfig({
   base: './',
   plugins: [
@@ -12,7 +12,7 @@ export default defineConfig({
     {
       name: 'banyan-api',
       configureServer(server) {
-        const api = createApi(fileURLToPath(new URL('./arbres', import.meta.url)));
+        const api = createApi(fileURLToPath(new URL('./trees', import.meta.url)));
         server.middlewares.use(async (req, res, next) => {
           if (!(await api(req, res))) next();
         });

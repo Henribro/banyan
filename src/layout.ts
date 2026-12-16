@@ -1,40 +1,40 @@
-// Placement des cartes sur le plan.
+// Placing cards on the board.
 //
-// - Vertical : la génération, calculée par contraintes (un enfant est toujours
-//   sous ses parents, les conjoints sont alignés quand c'est possible). On ne
-//   compte pas depuis une racine : avec de l'endogamie, une personne peut être à
-//   des distances différentes selon le chemin, et ça doit rester cohérent.
-// - Horizontal : chaque enfant est attiré sous ses parents, chaque couple côte à
-//   côte, puis on écarte les cartes d'une même ligne pour qu'elles ne se chevauchent
-//   pas. On repart des positions précédentes : un ajout ne chamboule pas tout.
+// - Vertical: the generation, computed from constraints (a child is always
+//   below their parents, partners are aligned when possible). We don't count
+//   from a root: with endogamy, a person can be at different distances
+//   depending on the path, and that must stay consistent.
+// - Horizontal: each child is pulled under their parents, each couple side by
+//   side, then cards on a row are spread apart so they don't overlap. We start
+//   from the previous positions: adding someone doesn't reshuffle everything.
 
 import { Family, Tree, relativesOf } from './model';
 
 export const CARD_W = 200;
 export const CARD_H = 62;
 export const ROW_H = 130;
-const SLOT = CARD_W + 28; // distance minimale entre deux centres de cartes sur une ligne
+const SLOT = CARD_W + 28; // minimum distance between two card centers on a row
 
 /**
- * Niveau de génération de chaque personne : croissant vers les descendants.
+ * Generation level of each person: increasing toward descendants.
  *
- * 1. Les conjoints sont regroupés pour partager un niveau, sauf si ça rendait
- *    l'ordre impossible (ex. union entre générations différentes d'une même famille) :
- *    ce couple-là est alors simplement relié en oblique.
- * 2. Du haut vers le bas : chaque groupe juste sous ses parents.
- * 3. Du bas vers le haut : chaque groupe juste au-dessus de ses enfants, ce qui
- *    ramène les lignées « rapportées » (sans ancêtres connus) au bon niveau.
- * 4. Les personnes sans enfants se recalent sous leurs parents.
+ * 1. Partners are grouped to share a level, unless that would make the order
+ *    impossible (e.g. a union across generations of the same family): that
+ *    couple is then simply linked diagonally.
+ * 2. Top-down: each group right below its parents.
+ * 3. Bottom-up: each group right above its children, which brings "married-in"
+ *    lineages (no known ancestors) to the right level.
+ * 4. People without children settle back under their parents.
  */
 export function computeLevels(t: Tree): Map<string, number> {
   const ids = Object.keys(t.people);
   const fams = Object.values(t.families);
 
-  // Union-find des couples.
+  // Union-find of couples.
   const root = new Map(ids.map((id) => [id, id]));
   const find = (id: string): string => {
     let r = id;
-    while (root.get(r) !== r) r = root.get(r)!; // sans compression : on doit pouvoir annuler une fusion
+    while (root.get(r) !== r) r = root.get(r)!; // no path compression: a merge must be undoable
     return r;
   };
 
@@ -58,7 +58,7 @@ export function computeLevels(t: Tree): Map<string, number> {
         }
       }
     }
-    // Ordre topologique ; null s'il y a un cycle (ou un groupe parent de lui-même).
+    // Topological order; null if there's a cycle (or a group that is its own parent).
     const indeg = new Map([...parents].map(([g, ps]) => [g, ps.size]));
     const order: string[] = [];
     const queue = [...indeg].filter(([, d]) => d === 0).map(([g]) => g);
@@ -78,7 +78,7 @@ export function computeLevels(t: Tree): Map<string, number> {
     const [a, b] = f.parents.map(find);
     if (a === b) continue;
     root.set(b, a);
-    if (!groupGraph()) root.set(b, b); // ce regroupement créerait une contradiction : on l'annule
+    if (!groupGraph()) root.set(b, b); // this grouping would be contradictory: undo it
   }
 
   const g = groupGraph()!;
@@ -100,11 +100,11 @@ export function computeLevels(t: Tree): Map<string, number> {
 }
 
 export class Layout {
-  /** Abscisse cible du centre de chaque carte. */
+  /** Target x of each card's center. */
   readonly x = new Map<string, number>();
   levels = new Map<string, number>();
 
-  /** Ordonnée du centre d'une carte. */
+  /** Y of a card's center. */
   y(id: string): number {
     return (this.levels.get(id) ?? 0) * ROW_H;
   }
@@ -114,12 +114,12 @@ export class Layout {
     this.shape = '';
   }
 
-  /** Recalcule les positions ; une nouvelle carte part de `anchor` ou d'un proche. */
   private shape = '';
 
+  /** Recomputes positions; a new card starts from `anchor` or from a relative. */
   setTree(t: Tree, anchor?: string): void {
-    // Modifier un nom, une date ou une photo ne change rien à la disposition :
-    // on ne recalcule que si les liens de parenté ont changé (sinon l'arbre glisse).
+    // Editing a name, a date or a photo doesn't change the layout: we only
+    // recompute when family links changed (otherwise the tree drifts).
     const shape = JSON.stringify([Object.keys(t.people).sort(), Object.values(t.families).map((f) => [f.parents, f.children])]);
     if (shape === this.shape) return;
     this.shape = shape;
@@ -137,7 +137,7 @@ export class Layout {
       this.x.set(id, base !== undefined ? base + SLOT * 0.6 : next++ * SLOT);
     }
     this.relax(t);
-    // Les cartes déjà là restent en moyenne au même endroit : pas de glissement d'ensemble.
+    // Cards already there stay, on average, where they were: no overall drift.
     if (kept.length) {
       const dx = before - mean(kept);
       for (const [id, v] of this.x) this.x.set(id, v + dx);
@@ -156,7 +156,7 @@ export class Layout {
       const push = (id: string, v: number) => f.set(id, f.get(id)! + v);
       for (const fam of fams) {
         if (!fam.parents.length && fam.children.length > 1) {
-          // Fratrie aux parents inconnus : les frères et sœurs se rapprochent entre eux.
+          // Siblings with unknown parents: they pull toward each other.
           const cx = avg(fam.children);
           for (const c of fam.children) push(c, (cx - X.get(c)!) * 0.1);
         }
@@ -167,21 +167,21 @@ export class Layout {
         for (const p of fam.parents) push(p, (cx - X.get(p)!) * 0.08);
       }
       for (const id of ids) X.set(id, X.get(id)! + f.get(id)!);
-      // Où chacun voudrait être : sous ses parents, sinon là où il est.
+      // Where each person would like to be: under their parents, otherwise where they are.
       const pref = new Map(ids.map((id) => [id, X.get(id)!]));
       for (const fam of fams) if (fam.parents.length) for (const c of fam.children) pref.set(c, avg(fam.parents));
       this.separate(rows, iter === 299 ? 50 : 3, pref);
     }
-    // Dernière passe, génération par génération en partant du haut : on remet chaque
-    // bloc dans l'ordre de ses parents (une fratrie reste groupée sous ses parents,
-    // même si un enfant a été ajouté du mauvais côté), puis on tasse sans chevauchement.
+    // Final pass, generation by generation from the top: put each block back in
+    // the order of its parents (siblings stay grouped under their parents, even
+    // if a child was added on the wrong side), then pack without overlap.
     const lv = (b: string[]) => this.levels.get(b[0]) ?? 0;
     rows.sort((a, b) => lv(a[0]) - lv(b[0]));
     const famOf = new Map<string, Family>();
     for (const fam of fams) for (const c of fam.children) famOf.set(c, fam);
     for (const row of rows) {
-      // Place voulue : sous ses parents ; sinon près de ses frères et sœurs ;
-      // sinon (conjoint venu d'ailleurs) aucune : c'est le reste du bloc qui décide.
+      // Wanted position: under their parents; otherwise near their siblings;
+      // otherwise (married in) none: the rest of the block decides.
       const want = (id: string): number | undefined => {
         const fam = famOf.get(id);
         if (!fam) return undefined;
@@ -193,7 +193,7 @@ export class Layout {
         const ws = b.map(want).filter((w): w is number => w !== undefined);
         return ws.length ? ws.reduce((s, w) => s + w, 0) / ws.length : avg(b);
       };
-      // Sens de chaque couple : chacun du côté de sa propre famille.
+      // Direction of each couple: each partner on their own family's side.
       for (const b of row) {
         if (b.length < 2) continue;
         const c = wantOf(b);
@@ -212,24 +212,24 @@ export class Layout {
   }
 
   /**
-   * Place des blocs dans un ordre fixé, chacun au plus près de sa position voulue,
-   * sans chevauchement (on fusionne les groupes qui se gênent et on centre chaque groupe).
+   * Places blocks in a fixed order, each as close as possible to its wanted
+   * position, without overlap (groups that collide merge and center together).
    */
   private pack(blocks: string[][], want: number[]): void {
     type G = { first: number; last: number; width: number; sum: number; n: number; start: number };
-    // (cf. algorithme des « pools adjacents » : solution optimale au sens des moindres carrés)
+    // ("pool adjacent violators" algorithm: the least-squares optimum)
     const groups: G[] = [];
     let offset = 0;
     const offs: number[] = [];
     blocks.forEach((b, i) => {
       offs.push(offset);
       offset += b.length * SLOT;
-      // Bloc i placé à S + offs[i] ; S voulu par ce bloc seul, puis moyenne sur le groupe.
+      // Block i sits at S + offs[i]; S wanted by this block alone, then averaged over the group.
       let g: G = { first: i, last: i, width: b.length * SLOT, sum: want[i] - ((b.length - 1) * SLOT) / 2 - offs[i], n: 1, start: 0 };
       g.start = g.sum / g.n;
       while (groups.length) {
         const prev = groups[groups.length - 1];
-        if (prev.start <= g.start) break; // chaque bloc est à start + offs[i] : décalage commun croissant = pas de chevauchement
+        if (prev.start <= g.start) break; // each block is at start + offs[i]: increasing shift = no overlap
         groups.pop();
         g = { first: prev.first, last: g.last, width: prev.width + g.width, sum: prev.sum + g.sum, n: prev.n + g.n, start: 0 };
         g.start = g.sum / g.n;
@@ -245,8 +245,8 @@ export class Layout {
   }
 
   /**
-   * Découpe chaque ligne en blocs : un couple (ou une chaîne de remariages) sur une
-   * même ligne forme un bloc dont les cartes restent collées, conjoints côte à côte.
+   * Splits each row into blocks: a couple (or a chain of remarriages) on the
+   * same row forms a block whose cards stay together, partners side by side.
    */
   private blocks(t: Tree): string[][][] {
     const lv = (id: string) => this.levels.get(id) ?? 0;
@@ -270,7 +270,7 @@ export class Layout {
         comp.push(c);
         for (const n of adj.get(c)!) if (!seen.has(n)) (seen.add(n), stack.push(n));
       }
-      // Une chaîne (A–B–C) garde son ordre de parcours, pour que B reste au milieu.
+      // A chain (A–B–C) keeps its traversal order, so B stays in the middle.
       const isPath = comp.every((c) => adj.get(c)!.length <= 2) && comp.some((c) => adj.get(c)!.length <= 1);
       let block = comp;
       if (isPath && comp.length > 2) {
@@ -285,15 +285,15 @@ export class Layout {
     return [...rows.values()];
   }
 
-  /** Recolle chaque bloc, puis écarte les blocs voisins qui se chevauchent. */
+  /** Glues each block back together, then spreads overlapping neighbours apart. */
   private separate(rows: string[][][], passes: number, pref: Map<string, number>): void {
     const X = this.x;
     for (const row of rows) {
       const center = new Map<string[], number>();
       for (const b of row) {
         const c = b.reduce((s, id) => s + X.get(id)!, 0) / b.length;
-        // Sens du bloc : celui qui met chacun au plus près de sa place préférée
-        // (évite que deux conjoints se retrouvent chacun sous la famille de l'autre).
+        // Block direction: the one that puts everyone closest to their preferred spot
+        // (keeps two partners from each ending up under the other's family).
         const cost = (order: string[]) =>
           order.reduce((s, id, i) => s + Math.abs(c + (i - (order.length - 1) / 2) * SLOT - pref.get(id)!), 0);
         if (b.length > 1 && cost([...b].reverse()) < cost(b)) b.reverse();

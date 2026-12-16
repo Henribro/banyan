@@ -1,83 +1,94 @@
 # Banyan
 
-Visualiser et construire un arbre généalogique, carte par carte.
+See and build a family tree, card by card. The app is available in English and French.
 
-Le banyan est un figuier dont les branches redescendent prendre racine et deviennent
-de nouveaux troncs : il se reconnecte à lui-même, comme une famille sur le temps long.
+The banyan is a fig tree whose branches grow roots down to the ground that become
+new trunks: it reconnects with itself, like a family over the long run.
 
-## Utiliser Banyan
+> **En français** — Installez [Node.js](https://nodejs.org) (version 20 ou plus), puis
+> double-cliquez sur `start.command` (Mac ; si le Mac refuse : clic droit > Ouvrir),
+> `start.bat` (Windows) ou `start.sh` (Linux). Banyan s'ouvre dans le navigateur ; laissez
+> la petite fenêtre ouverte pendant que vous travaillez. Tout est enregistré
+> automatiquement dans le dossier `trees/`. L'app s'affiche en français si votre navigateur
+> est en français ; le bouton **EN / FR** en haut change de langue.
 
-Il faut [Node.js](https://nodejs.org) (version 20 ou plus) installé sur la machine, une fois pour toutes.
+## Using Banyan
 
-1. Clonez ce dépôt (ou téléchargez-le en zip).
-2. Double-cliquez sur le script de démarrage :
-   - **macOS** : `demarrer.command` (si le Mac refuse, clic droit > Ouvrir)
-   - **Windows** : `demarrer.bat`
-   - **Linux** : `demarrer.sh`
+You need [Node.js](https://nodejs.org) (version 20 or later) installed on the machine, once.
 
-Le navigateur s'ouvre sur Banyan. Laissez la petite fenêtre du script ouverte pendant
-que vous travaillez ; fermez-la pour arrêter Banyan.
+1. Clone this repository (or download it as a zip).
+2. Double-click the start script:
+   - **macOS**: `start.command` (if the Mac refuses, right-click > Open)
+   - **Windows**: `start.bat`
+   - **Linux**: `start.sh`
 
-- **Glisser** : se déplacer · **molette** : zoomer
-- **Survoler une carte** puis **+** : ajouter un parent, un frère ou une sœur, un enfant ou un conjoint
-- **Lien** dans ce menu : relier à une personne déjà présente (mariage entre cousins, etc.)
-- **Clic** sur une carte : la fiche · **double-clic** : la centrer
-- **Photo** : dans la fiche, cliquez sur le cadre ; ou déposez une image
-  directement sur une carte. Elle est recadrée en carré automatiquement.
-- **Personne principale** (liseré doré) : par défaut la première entrée ; à changer depuis la fiche
-- **En bas à droite** : centrer sur la personne principale · voir tout l'arbre
-- **Supprimer** se fait sans confirmation : « Annuler » dans le message, ou Ctrl+Z, la fait revenir
-- **Ctrl+Z / Ctrl+Maj+Z** : annuler / rétablir
-- **Soleil / lune** (barre du haut) : thème clair ou sombre ; par défaut celui du système, puis le dernier choisi
-- **Nom de l'arbre** (en haut) : cliquez dessus pour le renommer ; la flèche à côté
-  liste vos arbres et permet d'en créer, d'importer, d'exporter ou de supprimer
+The browser opens on Banyan. Keep the script's small window open while you work;
+close it to stop Banyan.
 
-### Vos données
+- **Drag**: move around · **wheel**: zoom
+- **Hover a card** then **+**: add a parent, a sibling, a child or a partner
+- **Link** in that menu: connect to someone already in the tree (cousin marriage, etc.)
+- **Click** a card: its details · **double-click**: center it
+- **Photo**: in the details panel, click the frame; or drop an image straight onto a
+  card. It is cropped to a square automatically.
+- **Main person** (gold border): the first person entered by default; change it from their details
+- **Bottom right**: center on the main person · show the whole tree
+- **Delete** asks no confirmation: "Undo" in the message, or Ctrl+Z, brings the person back
+- **Ctrl+Z / Ctrl+Shift+Z**: undo / redo
+- **Sun / moon** (top bar): light or dark theme; the system's by default, then the last one chosen
+- **EN / FR** (top bar): language; the browser's by default, then the last one chosen
+- **Tree name** (top): click it to rename; the arrow next to it lists your trees and lets
+  you create, import, export or delete one
 
-Tout est enregistré automatiquement, à chaque modification : il n'y a rien à sauvegarder.
-Chaque arbre est un fichier dans le dossier **`arbres/`** du projet, et toutes les
-photos sont dans un seul fichier, `arbres/photos.jsonl`.
+### Your data
 
-- `arbres/.sauvegardes/` : une copie de chaque arbre par jour, au cas où.
-- `arbres/.corbeille/` : les arbres supprimés ; rien n'est jamais effacé pour de bon.
-- Le dossier `arbres/` est ignoré par git : vos données familiales ne finissent pas
-  dans le dépôt par accident. Pour transmettre un arbre, utilisez « Exporter cet arbre »
-  (le fichier exporté contient ses photos) puis « Importer un fichier » de l'autre côté.
+Everything is saved automatically, on every change: there's nothing to save by hand.
+Each tree is a file in the project's **`trees/`** folder, and all photos are in a
+single file, `trees/photos.jsonl`.
 
-### Format de stockage
+- `trees/.backups/`: one copy of each tree per day, just in case.
+- `trees/.trash/`: deleted trees; nothing is ever permanently erased.
+- The `trees/` folder is ignored by git: your family data doesn't end up in the
+  repository by accident. To pass a tree on, use "Export this tree" (the exported
+  file contains its photos), then "Import a file" on the other side.
+- Earlier versions used an `arbres/` folder: it is moved into `trees/` automatically
+  on startup.
 
-- `arbres/<id>.json` : un arbre (personnes et familles). Une personne avec photo garde
-  seulement l'identifiant de sa photo (`"photo": "a9839f…"`).
-- `arbres/photos.jsonl` : toutes les photos, une par ligne (`{ id, type, data }`, image
-  en base64). L'identifiant est tiré du contenu de l'image : une même photo n'est
-  stockée qu'une fois. On ne fait qu'ajouter des lignes à la fin, jamais réécrire,
-  donc modifier un nom ne touche pas aux photos et une coupure ne peut abîmer qu'une
-  seule ligne. Retirer une photo d'une fiche ne l'efface pas du fichier.
+### Storage format
 
-## Principes
+- `trees/<id>.json`: one tree (people and families). A person with a photo only keeps
+  the photo's id (`"photo": "a9839f…"`).
+- `trees/photos.jsonl`: all photos, one per line (`{ id, type, data }`, image in
+  base64). The id is derived from the image content: a given photo is stored only once.
+  Lines are only ever appended, never rewritten, so renaming someone doesn't touch the
+  photos and an interruption can only damage a single line. Removing a photo from a
+  person doesn't erase it from the file.
 
-- **Tolérant à l'inconnu** : seul le genre est obligatoire (homme, femme ou non binaire,
-  ce dernier proposé de façon plus discrète). Une personne sans nom
-  apparaît en carte pointillée, avec un « ? ».
-- **Pas de liens « frère » stockés** : on stocke des familles (0 à 2 parents, N enfants),
-  comme GEDCOM. Frères, sœurs et conjoints s'en déduisent.
-- **Endogamie et implexe** : une personne n'existe qu'une fois, et on peut refermer les
-  boucles (relier à une personne existante, ou fusionner deux fiches en doublon).
-  L'app refuse seulement l'impossible : être son propre ancêtre, ou avoir deux couples
-  de parents.
-- **Une ligne par génération** : chaque enfant se place sous ses parents, les conjoints
-  restent côte à côte, et les cartes d'une même ligne ne se chevauchent jamais.
+## Principles
 
-## Développer
+- **Tolerant of the unknown**: only gender is required (male, female or non-binary, the
+  latter offered more discreetly). A person without a name shows as a dashed card with a "?".
+- **No stored "sibling" links**: we store families (0 to 2 parents, N children), like
+  GEDCOM. Siblings and partners are derived from them.
+- **Endogamy and pedigree collapse**: each person exists only once, and loops can be
+  closed (link to an existing person, or merge two duplicate records). The app only
+  refuses the impossible: being your own ancestor, or having two sets of parents.
+- **One row per generation**: each child sits under their parents, partners stay side
+  by side, and cards on a row never overlap.
+
+## Development
 
 ```bash
 npm install
-npm run dev     # serveur de développement (enregistre aussi dans arbres/)
-npm run build   # régénère banyan.html, à committer : c'est lui que servent les scripts
-npm start       # lance Banyan comme le font les scripts de démarrage
+npm run dev     # development server (also saves to trees/)
+npm run build   # regenerates banyan.html, to be committed: it's what the scripts serve
+npm start       # starts Banyan the way the start scripts do
 ```
 
-Code : `src/model.ts` (données et règles), `src/layout.ts` (générations et placement),
-`src/board.ts` (cartes, liens, déplacement et zoom), `src/storage.ts` (sauvegarde
-automatique), `src/icons.ts` (icônes [Lucide](https://lucide.dev)), `src/main.ts` (interface),
-`server/` (serveur local sans dépendance, API de stockage).
+Code: `src/model.ts` (data and rules), `src/layout.ts` (generations and placement),
+`src/board.ts` (cards, links, panning and zoom), `src/storage.ts` (autosave),
+`src/i18n.ts` (English and French texts), `src/icons.ts` ([Lucide](https://lucide.dev) icons),
+`src/main.ts` (UI), `server/` (dependency-free local server, storage API).
+
+Code and comments are in English; every user-facing string goes through `t()` in
+`src/i18n.ts`. To add a language, add a dictionary there.

@@ -1,6 +1,7 @@
-// Le plan : une carte HTML par personne, des liens SVG par famille.
-// Glisser déplace la vue, la molette zoome autour du curseur.
+// The board: one HTML card per person, SVG links per family.
+// Dragging pans the view, the wheel zooms around the cursor.
 
+import { t } from './i18n';
 import { Family, Person, Tree, displayName, emptyTree, isUnknown, lifespan } from './model';
 import { CARD_H, CARD_W, Layout, ROW_H } from './layout';
 import { icon } from './icons';
@@ -16,12 +17,12 @@ export interface BoardEvents {
 
 interface CardView {
   el: HTMLDivElement;
-  x: number; // position affichée (glisse vers la cible)
+  x: number; // displayed position (glides toward the target)
   y: number;
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
-const AVATAR = 40; // taille de l'avatar sur une carte, en pixels
+const AVATAR = 40; // avatar size on a card, in pixels
 
 export class Board {
   readonly layout = new Layout();
@@ -34,7 +35,7 @@ export class Board {
   private selected: string | null = null;
   private main: string | null = null;
 
-  // Vue : translation puis zoom.
+  // View: translation, then zoom.
   private tx = 0;
   private ty = 0;
   private k = 1;
@@ -94,7 +95,7 @@ export class Board {
     this.applyView();
   }
 
-  // ------------------------------------------------------------ API publique
+  // ------------------------------------------------------------ Public API
 
   setTree(t: Tree, anchor?: string): void {
     this.tree = t;
@@ -108,7 +109,7 @@ export class Board {
     for (const p of Object.values(t.people)) {
       let c = this.cards.get(p.id);
       if (!c) {
-        // Une nouvelle carte apparaît à l'emplacement de la personne d'où on l'ajoute.
+        // A new card appears where the person it was added from is.
         const from = anchor ? this.cards.get(anchor) : undefined;
         c = { el: this.createCard(p.id), x: from?.x ?? this.layout.x.get(p.id)!, y: from?.y ?? this.layout.y(p.id) };
         this.cards.set(p.id, c);
@@ -128,7 +129,7 @@ export class Board {
     this.animate();
   }
 
-  /** Charge un arbre entier, sans animation, et cadre l'ensemble. */
+  /** Loads a whole tree, without animation, and frames it. */
   load(t: Tree): void {
     this.layout.reset();
     for (const c of this.cards.values()) c.el.remove();
@@ -147,13 +148,13 @@ export class Board {
     for (const [cid, c] of this.cards) c.el.classList.toggle('selected', cid === id);
   }
 
-  /** Personne principale : liseré doré. */
+  /** Main person: gold border. */
   setMain(id: string | null): void {
     this.main = id;
     for (const [cid, c] of this.cards) c.el.classList.toggle('main', cid === id);
   }
 
-  /** Centre la vue sur une personne (en changeant le zoom si `k` est donné). */
+  /** Centers the view on a person (changing the zoom if `k` is given). */
   focus(id: string, k = this.k): void {
     const x = this.layout.x.get(id);
     if (x === undefined) return;
@@ -162,7 +163,7 @@ export class Board {
     this.animate();
   }
 
-  /** Cadre tout l'arbre. */
+  /** Frames the whole tree. */
   fit(smooth = true): void {
     const ids = [...this.cards.keys()];
     const { width, height } = this.el.getBoundingClientRect();
@@ -184,7 +185,7 @@ export class Board {
     }
   }
 
-  // ----------------------------------------------------------------- Interne
+  // ----------------------------------------------------------------- Internals
 
   private createCard(id: string): HTMLDivElement {
     const el = document.createElement('div');
@@ -194,7 +195,7 @@ export class Board {
     el.style.height = `${CARD_H}px`;
     const plus = document.createElement('button');
     plus.className = 'add';
-    plus.title = 'Ajouter un proche';
+    plus.title = t('card.add');
     plus.append(icon('plus', 14));
     plus.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -206,7 +207,7 @@ export class Board {
     text.children[0].className = 'name';
     text.children[1].className = 'dates';
     el.append(avatar(this.tree.people[id], AVATAR), text, plus);
-    // Déposer une image sur une carte en fait la photo de la personne.
+    // Dropping an image on a card makes it the person's photo.
     el.addEventListener('dragover', (e) => {
       if (!e.dataTransfer?.types.includes('Files')) return;
       e.preventDefault();
@@ -253,7 +254,7 @@ export class Board {
     this.world.style.transform = `translate(${this.tx}px, ${this.ty}px) scale(${this.k})`;
   }
 
-  /** Fait glisser cartes et vue vers leurs cibles, puis s'arrête. */
+  /** Glides cards and view toward their targets, then stops. */
   private animate(): void {
     if (this.animating) return;
     this.animating = true;
@@ -289,8 +290,8 @@ export class Board {
   }
 
   /**
-   * Deux fratries d'une même ligne dont les barres se chevauchent ne doivent pas
-   * se confondre : on décale verticalement leurs barres (une « voie » chacune).
+   * Two sibling groups on the same row whose bars overlap must not blur
+   * together: their bars are shifted vertically (one "lane" each).
    */
   private lanes(gap: number): Map<string, number> {
     const pos = (id: string) => this.cards.get(id)!;
@@ -307,7 +308,7 @@ export class Board {
     const out = new Map<string, number>();
     for (const bars of rows.values()) {
       bars.sort((u, v) => u.a - v.a);
-      // Groupes de barres qui se chevauchent ; dans chacun, une voie par barre.
+      // Groups of overlapping bars; within each, one lane per bar.
       let group: typeof bars = [];
       let end = -Infinity;
       const flush = () => {
@@ -343,7 +344,7 @@ export class Board {
         jy = Math.max(...P.map((p) => p.y)) + CARD_H / 2 + gap / 2;
         if (C.length) jy = Math.min(...C.map((c) => c.y)) - CARD_H / 2 - gap / 2 + off;
         if (P.length === 2 && Math.abs(P[0].y - P[1].y) < 1) {
-          // Couple sur la même ligne : un trait entre les cartes, la descendance part de son milieu.
+          // Couple on the same row: a line between the cards; descendants start from its middle.
           const [l, r] = P[0].x < P[1].x ? [P[0], P[1]] : [P[1], P[0]];
           couple.setAttribute('d', `M${l.x + CARD_W / 2},${l.y}H${r.x - CARD_W / 2}`);
           if (C.length) d += `M${jx},${l.y}V${jy}`;
@@ -352,7 +353,7 @@ export class Board {
           if (C.length) for (const p of P) d += `M${p.x},${p.y + CARD_H / 2}V${jy}H${jx}`;
         }
       } else {
-        // Fratrie aux parents inconnus : une simple barre au-dessus des enfants.
+        // Siblings with unknown parents: a plain bar above the children.
         couple.setAttribute('d', '');
         jx = C.reduce((s, c) => s + c.x, 0) / C.length;
         jy = Math.min(...C.map((c) => c.y)) - CARD_H / 2 - gap / 2 + off;

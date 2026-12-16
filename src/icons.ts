@@ -1,6 +1,6 @@
-// Icônes : Lucide (https://lucide.dev, licence ISC).
-// Seules les icônes importées ici finissent dans banyan.html.
-// Pour en ajouter une : trouver son nom sur lucide.dev, l'importer et l'ajouter à ICONS.
+// Icons: Lucide (https://lucide.dev, ISC licence).
+// Only the icons imported here end up in banyan.html.
+// To add one: find its name on lucide.dev, import it and add it to ICONS.
 
 import {
   ArrowLeft,
@@ -9,6 +9,7 @@ import {
   CloudOff,
   Crosshair,
   Download,
+  Languages,
   FilePlus2,
   ImageMinus,
   ImagePlus,
@@ -39,6 +40,7 @@ export const ICONS = {
   offline: CloudOff,
   center: Crosshair,
   export: Download,
+  language: Languages,
   newTree: FilePlus2,
   addPhoto: ImagePlus,
   removePhoto: ImageMinus,
@@ -67,7 +69,7 @@ export function icon(name: IconName, size = 16): SVGElement {
   return createElement(ICONS[name], { width: size, height: size, 'stroke-width': 2, class: 'ic', 'aria-hidden': 'true' });
 }
 
-/** Remplit les éléments marqués data-icon="…" dans le HTML statique. */
+/** Fills elements marked data-icon="…" in the static HTML. */
 export function hydrateIcons(root: ParentNode = document): void {
   root.querySelectorAll<HTMLElement>('[data-icon]').forEach((el) => el.prepend(icon(el.dataset.icon as IconName)));
 }

@@ -1,8 +1,9 @@
-// Stockage des arbres, via le serveur local (server/api.mjs).
-// Chaque modification est enregistrée automatiquement, sans que l'utilisateur
-// ait à penser à un fichier : il ne voit que des arbres, avec un nom.
+// Tree storage, through the local server (server/api.mjs).
+// Every change is saved automatically, without the user having to think about
+// files: all they see is trees, each with a name.
 
 import { Tree, TreeError, normalize, validate } from './model';
+import { t as tr } from './i18n';
 
 export interface TreeInfo {
   id: string;
@@ -18,10 +19,10 @@ export function parseTree(text: string): Tree {
   try {
     t = JSON.parse(text);
   } catch {
-    throw new TreeError("Ce fichier est illisible (ce n'est pas du JSON valide).");
+    throw new TreeError(tr('err.notJson'));
   }
   if (!t || t.app !== 'banyan' || typeof t.people !== 'object' || typeof t.families !== 'object') {
-    throw new TreeError("Ce fichier n'est pas un arbre Banyan.");
+    throw new TreeError(tr('err.notTree'));
   }
   normalize(t);
   validate(t);
@@ -35,12 +36,12 @@ async function call(input: string, init?: RequestInit): Promise<Response> {
   const r = await fetch(input, init);
   if (!r.ok) {
     const msg = await r.json().then((j) => j.error, () => r.statusText);
-    throw new Error(msg || `Erreur ${r.status}`);
+    throw new Error(msg || tr('err.http', { status: r.status }));
   }
   return r;
 }
 
-export const newTreeId = () => `arbre-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+export const newTreeId = () => `tree-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 export async function serverAvailable(): Promise<boolean> {
   try {
@@ -57,8 +58,8 @@ export const loadTree = async (id: string): Promise<Tree> => parseTree(await (aw
 export const deleteTree = async (id: string): Promise<void> => void (await call(url(id), { method: 'DELETE' }));
 
 /**
- * Enregistre en arrière-plan, peu après chaque modification. Les écritures sont
- * faites une à la fois, dans l'ordre ; en cas d'échec, on réessaie.
+ * Saves in the background, shortly after each change. Writes happen one at a
+ * time, in order; on failure, we retry.
  */
 export class AutoSaver {
   onStatus: (s: SaveStatus) => void = () => {};
@@ -67,7 +68,7 @@ export class AutoSaver {
   private chain: Promise<void> = Promise.resolve();
 
   schedule(id: string, tree: Tree): void {
-    // Si on change d'arbre, l'ancien part tout de suite.
+    // Switching trees: the previous one is sent right away.
     if (this.pending && this.pending.id !== id) void this.flush();
     this.pending = { id, tree };
     this.onStatus('saving');
@@ -75,7 +76,7 @@ export class AutoSaver {
     this.timer = window.setTimeout(() => void this.flush(), 400);
   }
 
-  /** Enregistre immédiatement ce qui attend. */
+  /** Saves whatever is waiting, now. */
   flush(): Promise<void> {
     clearTimeout(this.timer);
     const job = this.pending;
@@ -91,7 +92,7 @@ export class AutoSaver {
         if (!this.pending) this.onStatus('saved');
       } catch {
         this.onStatus('error');
-        this.pending ??= job; // on garde la version la plus récente
+        this.pending ??= job; // keep the most recent version
         clearTimeout(this.timer);
         this.timer = window.setTimeout(() => void this.flush(), 3000);
       }
@@ -99,7 +100,7 @@ export class AutoSaver {
     return this.chain;
   }
 
-  /** À la fermeture de la page : dernier envoi, sans attendre la réponse. */
+  /** When the page closes: one last send, without waiting for the answer. */
   flushOnExit(): void {
     const job = this.pending;
     if (!job) return;
@@ -125,14 +126,14 @@ const toBase64 = (blob: Blob) =>
     r.readAsDataURL(blob);
   });
 
-/** Recadre l'image en carré (centre) et la réduit : légère, mais nette sur les cartes. */
+/** Crops the image to a centered square and shrinks it: light, but sharp on cards. */
 export async function prepareImage(file: Blob, size = 480): Promise<Blob> {
-  if (!file.type.startsWith('image/')) throw new TreeError("Ce fichier n'est pas une image.");
+  if (!file.type.startsWith('image/')) throw new TreeError(tr('err.notImage'));
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new TreeError('Image illisible (formats acceptés : JPEG, PNG, WebP…).');
+    throw new TreeError(tr('err.badImage'));
   }
   const side = Math.min(bitmap.width, bitmap.height);
   const out = Math.min(size, side);
@@ -141,11 +142,11 @@ export async function prepareImage(file: Blob, size = 480): Promise<Blob> {
   canvas.getContext('2d')!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, out, out);
   bitmap.close();
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Conversion impossible.'))), 'image/jpeg', 0.86),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(tr('err.convert')))), 'image/jpeg', 0.86),
   );
 }
 
-/** Ajoute une image au fichier de photos ; renvoie son identifiant. */
+/** Adds an image to the photo file; returns its id. */
 export async function uploadPhoto(blob: Blob): Promise<string> {
   const r = await call('/api/photos', {
     method: 'POST',
@@ -156,9 +157,9 @@ export async function uploadPhoto(blob: Blob): Promise<string> {
 }
 
 // ------------------------------------------------------------ Export, import
-// Un export est autonome : il embarque les photos de l'arbre (champ `photos`).
+// An export is self-contained: it embeds the tree's photos (`photos` field).
 
-/** Télécharge une copie de l'arbre, photos comprises (pour la partager ou l'archiver). */
+/** Downloads a copy of the tree, photos included (to share or archive it). */
 export async function exportTree(t: Tree): Promise<void> {
   const photos: Record<string, { type: string; data: string }> = {};
   for (const id of new Set(Object.values(t.people).map((p) => p.photo).filter(Boolean) as string[])) {
@@ -166,10 +167,10 @@ export async function exportTree(t: Tree): Promise<void> {
       const blob = await (await call(photoUrl(id))).blob();
       photos[id] = { type: blob.type, data: await toBase64(blob) };
     } catch {
-      /* photo introuvable : l'export se fait sans elle */
+      /* photo not found: export without it */
     }
   }
-  const name = `${(t.name || 'arbre').replace(/[\\/:*?"<>|]+/g, '-')}.banyan.json`;
+  const name = `${(t.name || tr('file.defaultName')).replace(/[\\/:*?"<>|]+/g, '-')}.banyan.json`;
   const href = URL.createObjectURL(new Blob([JSON.stringify({ ...t, photos }, null, 2)], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = href;
@@ -178,7 +179,7 @@ export async function exportTree(t: Tree): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
-/** Choisit un fichier .json, le lit comme un arbre et range ses photos avec les autres. */
+/** Picks a .json file, reads it as a tree and stores its photos with the others. */
 export function importTree(): Promise<{ tree: Tree; fileName: string } | null> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
@@ -197,7 +198,7 @@ export function importTree(): Promise<{ tree: Tree; fileName: string } | null> {
           const bin = Uint8Array.from(atob(ph.data), (c) => c.charCodeAt(0));
           renamed.set(id, await uploadPhoto(new Blob([bin], { type: ph.type })));
         }
-        // Une photo absente de l'export garde sa référence : elle est peut-être déjà ici.
+        // A photo missing from the export keeps its reference: it may already be here.
         for (const p of Object.values(tree.people)) if (p.photo && renamed.has(p.photo)) p.photo = renamed.get(p.photo);
         resolve({ tree, fileName: file.name });
       } catch (e) {
@@ -208,7 +209,7 @@ export function importTree(): Promise<{ tree: Tree; fileName: string } | null> {
   });
 }
 
-// Ancienne sauvegarde dans le navigateur (versions précédentes du prototype).
+// Old in-browser autosave (earlier versions of the prototype).
 const LEGACY_KEY = 'banyan.autosave.v1';
 
 export function takeLegacyAutosave(): Tree | null {

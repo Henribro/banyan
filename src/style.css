@@ -10,7 +10,7 @@
   --gold: #d9b45a;
   --green: #4f9d69;
   --radius: 10px;
-  --ink: 255, 255, 255; /* teinte des voiles et bordures discrètes */
+  --ink: 255, 255, 255; /* tint of subtle overlays and borders */
   --card: #182030;
   --kin: #5d6b80;
   --shadow: rgba(0, 0, 0, 0.45);
@@ -24,7 +24,7 @@
   color-scheme: dark;
 }
 
-/* ---- Thème clair : pastels beige et rose */
+/* ---- Light theme: beige and pink pastels */
 :root[data-theme='light'] {
   --bg: #f7efe7;
   --panel: rgba(255, 250, 246, 0.94);
@@ -88,7 +88,7 @@ button.icon { padding: 5px 8px; min-width: 32px; }
 
 #app, #viewport { position: fixed; inset: 0; }
 
-/* ---- Plan et cartes */
+/* ---- Board and cards */
 .board {
   overflow: hidden;
   cursor: grab;
@@ -155,7 +155,7 @@ body.picking .card:hover { border-color: var(--gold); }
 .card .add:hover { background: #5fb57b; }
 body.picking .card .add { display: none; }
 
-/* ---- Barre d'outils */
+/* ---- Toolbar */
 #toolbar {
   position: absolute;
   top: 12px;
@@ -192,9 +192,10 @@ body.picking .card .add { display: none; }
 
 .ic { display: block; flex: none; }
 button.icon { display: grid; place-items: center; }
+button.lang { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.03em; }
 .with-icon { display: inline-flex; align-items: center; gap: 6px; }
 
-/* ---- Menu « Mes arbres » */
+/* ---- "My trees" menu */
 #trees-menu {
   position: absolute;
   z-index: 6;
@@ -240,7 +241,7 @@ button.icon { display: grid; place-items: center; }
   z-index: 0;
 }
 
-/* ---- Menu d'ajout */
+/* ---- Add menu */
 #menu {
   position: absolute;
   z-index: 6;
@@ -270,7 +271,7 @@ button.x:hover:not(:disabled) { background: rgba(179, 157, 219, 0.22); }
 .menu-choices button { text-align: left; }
 .menu-choices .with-icon { display: flex; }
 
-/* ---- Bandeau du mode « choisir une personne » */
+/* ---- "Pick a person" mode banner */
 #banner {
   position: absolute;
   top: 70px;
@@ -302,7 +303,7 @@ button.x:hover:not(:disabled) { background: rgba(179, 157, 219, 0.22); }
 #toast { display: flex; align-items: center; gap: 12px; }
 #toast button { padding: 3px 10px; font-size: 13px; color: var(--gold); border-color: rgba(217, 180, 90, 0.5); }
 
-/* ---- Boutons de cadrage, en bas à droite */
+/* ---- Framing buttons, bottom right */
 #corner {
   position: absolute;
   right: 16px;
@@ -330,7 +331,7 @@ body.panel-open #corner { right: 364px; }
 
 .main-badge { color: var(--gold); font-size: 12px; font-weight: 600; }
 
-/* ---- Panneau latéral */
+/* ---- Side panel */
 #panel {
   position: absolute;
   top: 12px;
@@ -349,7 +350,7 @@ body.panel-open #corner { right: 364px; }
   z-index: 3;
 }
 .panel-head { display: flex; align-items: center; gap: 12px; }
-/* ---- Avatars : photo cerclée de la couleur du genre, ou cadre vide avec l'icône */
+/* ---- Avatars: photo circled in the gender colour, or empty frame with the icon */
 .avatar { flex: none; display: grid; place-items: center; box-sizing: border-box; overflow: hidden; }
 .avatar.M { --sex: var(--m); }
 .avatar.F { --sex: var(--f); }
@@ -414,7 +415,7 @@ body.panel-open #corner { right: 364px; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); }
 .actions .danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 
-/* ---- Écran d'accueil */
+/* ---- Welcome screen */
 #empty {
   position: absolute;
   top: 50%;

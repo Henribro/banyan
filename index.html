@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Banyan</title>
-    <!-- Icône : src/banyan-icon.svg, intégrée ici pour que banyan.html reste un fichier unique -->
+    <!-- Icon: src/banyan-icon.svg, inlined here so banyan.html stays a single file -->
     <script>
-      // Thème appliqué avant l'affichage, pour éviter un flash de l'autre thème.
+      // Theme applied before first paint, to avoid a flash of the other theme.
       try {
         const t = localStorage.getItem('banyan.theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         document.documentElement.dataset.theme = t;
@@ -24,20 +24,21 @@
           Banyan
         </div>
         <span class="sep"></span>
-        <input id="tree-name" spellcheck="false" autocomplete="off" title="Nom de l’arbre : cliquez pour le renommer" />
-        <button id="trees-btn" class="icon" data-icon="chevron" title="Mes arbres"></button>
+        <input id="tree-name" spellcheck="false" autocomplete="off" data-i18n-title="tree.nameTitle" />
+        <button id="trees-btn" class="icon" data-icon="chevron" data-i18n-title="trees.title"></button>
         <span class="sep"></span>
-        <button data-act="undo" data-icon="undo" class="icon" title="Annuler (Ctrl+Z)"></button>
-        <button data-act="redo" data-icon="redo" class="icon" title="Rétablir (Ctrl+Maj+Z)"></button>
+        <button data-act="undo" data-icon="undo" class="icon" data-i18n-title="tool.undo"></button>
+        <button data-act="redo" data-icon="redo" class="icon" data-i18n-title="tool.redo"></button>
         <span class="sep"></span>
         <button id="theme-btn" data-act="theme" class="icon"></button>
+        <button id="lang-btn" data-act="lang" class="lang"></button>
         <span id="status"></span>
       </header>
 
       <aside id="panel" hidden></aside>
       <div id="corner">
-        <button data-act="focusMain" data-icon="locate" title="Centrer sur la personne principale"></button>
-        <button data-act="fit" data-icon="fit" title="Voir tout l’arbre"></button>
+        <button data-act="focusMain" data-icon="locate" data-i18n-title="tool.focusMain"></button>
+        <button data-act="fit" data-icon="fit" data-i18n-title="tool.fit"></button>
       </div>
       <div id="menu" hidden></div>
       <div id="trees-menu" hidden></div>
@@ -46,21 +47,19 @@
 
       <div id="empty" hidden>
         <h1>Banyan</h1>
-        <p>Commencez par une première personne. Seul son genre est nécessaire : le reste pourra venir plus tard.</p>
+        <p data-i18n="empty.lead"></p>
         <div class="row">
-          <button data-start="M" class="m">Un homme</button>
-          <button data-start="F" class="f">Une femme</button>
+          <button data-start="M" class="m" data-i18n="empty.M"></button>
+          <button data-start="F" class="f" data-i18n="empty.F"></button>
         </div>
-        <button data-start="X" class="nb-link">ou une personne non binaire</button>
+        <button data-start="X" class="nb-link" data-i18n="empty.X"></button>
         <div class="row secondary">
-          <button data-act="import">Importer un fichier…</button>
-          <button data-act="sample">Voir un exemple</button>
+          <button data-act="import" data-i18n="empty.import"></button>
+          <button data-act="sample" data-i18n="empty.sample"></button>
         </div>
       </div>
 
-      <footer id="hint">
-        Glisser : déplacer · Molette : zoomer · Survoler une carte puis + : ajouter un proche · Clic : fiche · Double-clic : centrer
-      </footer>
+      <footer id="hint" data-i18n="hint"></footer>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

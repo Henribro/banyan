@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Lance Banyan : sert l'app (banyan.html) et enregistre les arbres dans `arbres/`,
-// puis ouvre le navigateur. N'écoute que sur cette machine (127.0.0.1).
+// Starts Banyan: serves the app (banyan.html), saves trees in `trees/`, then
+// opens the browser. Only listens on this machine (127.0.0.1).
 //
-//   node server/index.mjs            (ou les scripts demarrer.*)
-//   node server/index.mjs --no-open  (sans ouvrir le navigateur)
+//   node server/index.mjs            (or the start.* scripts)
+//   node server/index.mjs --no-open  (without opening the browser)
 //   BANYAN_PORT=5000 node server/index.mjs
 //
-// Si le port est pris par un autre programme, on essaie les suivants.
+// If the port is taken by another program, the next ones are tried.
+// Terminal messages follow the system language (French or English).
 
 import http from 'node:http';
 import { promises as fs } from 'node:fs';
@@ -18,7 +19,23 @@ import { createApi } from './api.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIRST_PORT = Number(process.env.BANYAN_PORT) || 7474;
 const urlOf = (port) => `http://localhost:${port}/`;
-const api = createApi(path.join(root, 'arbres'));
+const api = createApi(path.join(root, 'trees'));
+
+const locale =
+  process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale || '';
+const french = /^fr/i.test(locale);
+const MESSAGES = {
+  running: ['Banyan is running: {url}', 'Banyan est lancé : {url}'],
+  where: [
+    'Your trees are saved in the "trees" folder. Close this window to stop Banyan.',
+    'Vos arbres sont enregistrés dans le dossier « trees ». Fermez cette fenêtre pour arrêter Banyan.',
+  ],
+  already: ['Banyan is already running: {url}', 'Banyan est déjà lancé : {url}'],
+  noPort: ['No free port between {from} and {to}. Try: BANYAN_PORT=5000', 'Aucun port libre entre {from} et {to}. Essayez : BANYAN_PORT=5000'],
+  noHtml: ['banyan.html is missing. Run "npm run build" to generate it.', 'banyan.html est introuvable. Lancez « npm run build » pour le générer.'],
+};
+const msg = (key, vars = {}) =>
+  MESSAGES[key][french ? 1 : 0].replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 
 function openBrowser(url) {
   if (process.argv.includes('--no-open')) return;
@@ -29,7 +46,7 @@ function openBrowser(url) {
   try {
     spawn(cmd, args, { stdio: 'ignore', detached: true }).unref();
   } catch {
-    /* pas de navigateur trouvé : l'adresse est affichée dans le terminal */
+    /* no browser found: the address is shown in the terminal */
   }
 }
 
@@ -43,15 +60,15 @@ const server = http.createServer(async (req, res) => {
       res.end(html);
     } catch {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end("banyan.html est introuvable. Lancez « npm run build » pour le générer.");
+      res.end(msg('noHtml'));
     }
     return;
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end('Introuvable');
+  res.end('Not found');
 });
 
-/** Banyan tourne-t-il déjà sur ce port ? */
+/** Is Banyan already running on this port? */
 async function isBanyan(port) {
   try {
     const r = await fetch(`${urlOf(port)}api/ping`);
@@ -68,19 +85,19 @@ function listen(port) {
       process.exit(1);
     }
     if (await isBanyan(port)) {
-      console.log(`Banyan est déjà lancé : ${urlOf(port)}`);
+      console.log(msg('already', { url: urlOf(port) }));
       openBrowser(urlOf(port));
       process.exit(0);
     }
     if (port - FIRST_PORT >= 20) {
-      console.error(`Aucun port libre entre ${FIRST_PORT} et ${port}. Essayez : BANYAN_PORT=5000`);
+      console.error(msg('noPort', { from: FIRST_PORT, to: port }));
       process.exit(1);
     }
-    listen(port + 1); // port pris par un autre programme : on essaie le suivant
+    listen(port + 1); // port taken by another program: try the next one
   });
   server.listen(port, '127.0.0.1', () => {
-    console.log(`Banyan est lancé : ${urlOf(port)}`);
-    console.log('Vos arbres sont enregistrés dans le dossier « arbres ». Fermez cette fenêtre pour arrêter Banyan.');
+    console.log(msg('running', { url: urlOf(port) }));
+    console.log(msg('where'));
     openBrowser(urlOf(port));
   });
 }
