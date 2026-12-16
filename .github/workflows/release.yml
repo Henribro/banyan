@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         # One executable per system: Apple Silicon Mac, Intel Mac, Windows, Linux.
-        os: [macos-14, macos-15-intel, windows-latest, ubuntu-latest]
+        os: [macos-15, macos-15-intel, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
