@@ -10,7 +10,7 @@ new trunks: it reconnects with itself, like a family over the long run.
 > `start.bat` (Windows) ou `start.sh` (Linux). Banyan s'ouvre dans le navigateur ; laissez
 > la petite fenêtre ouverte pendant que vous travaillez. Tout est enregistré
 > automatiquement dans le dossier `trees/`. L'app s'affiche en français si votre navigateur
-> est en français ; le bouton **EN / FR** en haut change de langue.
+> est en français ; le menu **☰** en haut à gauche permet de changer de langue.
 
 ## Using Banyan
 
@@ -35,10 +35,11 @@ close it to stop Banyan.
 - **Bottom right**: center on the main person · show the whole tree
 - **Delete** asks no confirmation: "Undo" in the message, or Ctrl+Z, brings the person back
 - **Ctrl+Z / Ctrl+Shift+Z**: undo / redo
-- **Sun / moon** (top bar): light or dark theme; the system's by default, then the last one chosen
-- **EN / FR** (top bar): language; the browser's by default, then the last one chosen
-- **Tree name** (top): click it to rename; the arrow next to it lists your trees and lets
-  you create, import, export or delete one
+- **Tree name** (top): click it to rename
+- **☰ menu** (top left):
+  - **My trees**: switch tree, create, import, export or delete one
+  - **Language**: French or English; the browser's by default, then the last one chosen
+  - **Dark theme**: on or off; the system's by default, then the last one chosen
 
 ### Your data
 

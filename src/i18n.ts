@@ -118,9 +118,9 @@ const en = {
   // Toolbar and corner buttons
   'tool.undo': 'Undo (Ctrl+Z)',
   'tool.redo': 'Redo (Ctrl+Shift+Z)',
-  'tool.toDark': 'Switch to dark theme',
-  'tool.toLight': 'Switch to light theme',
-  'tool.lang': 'Passer en français',
+  'menu.title': 'Menu',
+  'menu.language': 'Language',
+  'menu.darkTheme': 'Dark theme',
   'tool.focusMain': 'Center on the main person',
   'tool.fit': 'Show the whole tree',
   'status.saving': 'Saving…',
@@ -147,6 +147,9 @@ const en = {
 };
 
 export type Key = keyof typeof en;
+
+/** Each language's name, written in that language (as language pickers usually show it). */
+export const LANG_NAMES: Record<Lang, string> = { fr: 'Français', en: 'English' };
 
 const fr: Record<Key, string> = {
   'err.tooManyParents': 'Une famille ne peut pas avoir plus de deux parents.',
@@ -253,9 +256,9 @@ const fr: Record<Key, string> = {
 
   'tool.undo': 'Annuler (Ctrl+Z)',
   'tool.redo': 'Rétablir (Ctrl+Maj+Z)',
-  'tool.toDark': 'Passer au thème sombre',
-  'tool.toLight': 'Passer au thème clair',
-  'tool.lang': 'Switch to English',
+  'menu.title': 'Menu',
+  'menu.language': 'Langue',
+  'menu.darkTheme': 'Thème sombre',
   'tool.focusMain': 'Centrer sur la personne principale',
   'tool.fit': 'Voir tout l’arbre',
   'status.saving': 'Enregistrement…',

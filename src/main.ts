@@ -3,9 +3,9 @@ import * as M from './model';
 import { Board } from './board';
 import * as S from './storage';
 import { sampleTree } from './sample';
-import { hydrateIcons, icon } from './icons';
+import { IconName, hydrateIcons, icon } from './icons';
 import { avatar } from './avatar';
-import { Key, lang, plural, saveLang, t, translatePage } from './i18n';
+import { Key, LANG_NAMES, Lang, lang, plural, saveLang, t, translatePage } from './i18n';
 
 // ------------------------------------------------------------ Small DOM helpers
 
@@ -497,7 +497,6 @@ function renderPanel(): void {
 // ------------------------------------------------------------ Toolbar
 
 const nameInput = $<HTMLInputElement>('#tree-name');
-const treesMenu = $('#trees-menu');
 const statusEl = $('#status');
 
 function renderToolbar(): void {
@@ -573,59 +572,135 @@ async function importFile(): Promise<void> {
   }
 }
 
-function closeTreesMenu(): void {
-  treesMenu.hidden = true;
+// ------------------------------------------------------------ Main menu
+// The ☰ button: trees and language open a submenu to the side; the theme is a switch.
+
+const menuBtn = $('#menu-btn');
+const mainMenu = $('#main-menu');
+let subMenu: HTMLElement | null = null;
+let subFor: string | null = null;
+
+const isDark = () => document.documentElement.dataset.theme !== 'light';
+
+function closeSubMenu(): void {
+  subMenu?.remove();
+  subMenu = null;
+  subFor = null;
+  mainMenu.querySelectorAll('.item.open').forEach((el) => el.classList.remove('open'));
 }
 
-async function openTreesMenu(anchor: HTMLElement): Promise<void> {
+function closeMainMenu(): void {
+  closeSubMenu();
+  mainMenu.hidden = true;
+  menuBtn.classList.remove('on');
+}
+
+/** A menu line: icon, label, then whatever goes on the right (chevron, switch…). */
+function menuItem(ic: IconName, label: string, right: Child[], props: Record<string, unknown> = {}): HTMLButtonElement {
+  return h('button', { class: 'item', ...props }, icon(ic, 15), h('span', { class: 'grow' }, label), ...right);
+}
+
+/** Opens the submenu `key` next to `item`, filled by `fill` (which may load data first). */
+async function openSubMenu(item: HTMLElement, key: string, fill: (box: HTMLElement) => Promise<void> | void): Promise<void> {
+  if (subFor === key) return;
+  closeSubMenu();
+  subFor = key;
+  item.classList.add('open');
+  const box = h('div', { class: 'popover sub' });
+  await fill(box);
+  if (subFor !== key || mainMenu.hidden) return; // the pointer moved on meanwhile
+  subMenu = box;
+  $('#app').append(box);
+  const m = mainMenu.getBoundingClientRect();
+  const r = item.getBoundingClientRect();
+  box.style.left = `${m.right + 6}px`;
+  box.style.top = `${Math.max(10, Math.min(r.top - 7, innerHeight - box.offsetHeight - 10))}px`;
+}
+
+async function fillTreesMenu(box: HTMLElement): Promise<void> {
   await saver.flush();
   await refreshTrees();
-  const item = (ic: Parameters<typeof icon>[0], label: string, fn: () => void, cls = '') =>
-    h('button', { class: `item ${cls}`, onclick: () => (closeTreesMenu(), fn()) }, icon(ic, 15), label);
-  treesMenu.replaceChildren(
+  const item = (ic: IconName, label: string, fn: () => void, cls = '') =>
+    h('button', { class: `item ${cls}`, onclick: () => (closeMainMenu(), fn()) }, icon(ic, 15), label);
+  box.replaceChildren(
     ...[
-    h('div', { class: 'menu-title' }, t('trees.title')),
-    ...trees.map((info) =>
-      h(
-        'button',
-        { class: 'item tree' + (info.id === treeId ? ' current' : ''), onclick: () => (closeTreesMenu(), void switchTo(info.id)) },
-        info.id === treeId ? icon('check', 15) : h('span', { class: 'ic-space' }),
-        h('span', { class: 'tname' }, info.name || t('tree.unnamed')),
-        h('span', { class: 'count' }, plural('trees.people', info.people)),
+      ...trees.map((info) =>
+        h(
+          'button',
+          { class: 'item tree' + (info.id === treeId ? ' current' : ''), onclick: () => (closeMainMenu(), void switchTo(info.id)) },
+          info.id === treeId ? icon('check', 15) : h('span', { class: 'ic-space' }),
+          h('span', { class: 'tname' }, info.name || t('tree.unnamed')),
+          h('span', { class: 'count' }, plural('trees.people', info.people)),
+        ),
       ),
-    ),
-    trees.length ? h('div', { class: 'sep-h' }) : null,
-    item('newTree', t('trees.new'), () => void newTree()),
-    item('import', t('trees.import'), () => void importFile()),
-    treeId ? item('export', t('trees.export'), () => S.exportTree({ ...tree, name: treeName })) : null,
-    treeId ? item('trash', t('trees.delete'), () => void deleteCurrent(), 'danger') : null,
+      trees.length ? h('div', { class: 'sep-h' }) : null,
+      item('newTree', t('trees.new'), () => void newTree()),
+      item('import', t('trees.import'), () => void importFile()),
+      treeId ? item('export', t('trees.export'), () => S.exportTree({ ...tree, name: treeName })) : null,
+      treeId ? item('trash', t('trees.delete'), () => void deleteCurrent(), 'danger') : null,
     ].filter((x) => x !== null),
   );
-  const r = anchor.getBoundingClientRect();
-  treesMenu.style.left = `${r.left}px`;
-  treesMenu.style.top = `${r.bottom + 8}px`;
-  treesMenu.hidden = false;
 }
 
+function fillLangMenu(box: HTMLElement): void {
+  box.replaceChildren(
+    ...(['fr', 'en'] as Lang[]).map((l) =>
+      h(
+        'button',
+        { class: 'item' + (l === lang ? ' current' : ''), lang: l, onclick: () => void switchLang(l) },
+        l === lang ? icon('check', 15) : h('span', { class: 'ic-space' }),
+        LANG_NAMES[l],
+      ),
+    ),
+  );
+}
+
+function renderMainMenu(): void {
+  const withSub = (ic: IconName, label: string, key: string, fill: (box: HTMLElement) => Promise<void> | void, hint?: string) => {
+    const el = menuItem(ic, label, [hint ? h('span', { class: 'hint' }, hint) : null, icon('chevronRight', 14)]);
+    const open = () => void openSubMenu(el, key, fill);
+    el.addEventListener('pointerenter', open);
+    el.addEventListener('click', open);
+    return el;
+  };
+  const plain = (el: HTMLElement) => (el.addEventListener('pointerenter', closeSubMenu), el);
+  mainMenu.replaceChildren(
+    withSub('trees', t('trees.title'), 'trees', fillTreesMenu),
+    withSub('language', t('menu.language'), 'lang', fillLangMenu, LANG_NAMES[lang]),
+    plain(
+      menuItem('moon', t('menu.darkTheme'), [h('span', { class: 'switch' + (isDark() ? ' on' : '') })], {
+        role: 'switch',
+        ariaChecked: String(isDark()),
+        onclick: () => {
+          toggleTheme();
+          renderMainMenu();
+        },
+      }),
+    ),
+  );
+}
+
+function toggleMainMenu(): void {
+  if (!mainMenu.hidden) return closeMainMenu();
+  renderMainMenu();
+  const r = menuBtn.getBoundingClientRect();
+  mainMenu.style.left = `${r.left - 6}px`;
+  mainMenu.style.top = `${r.bottom + 12}px`;
+  mainMenu.hidden = false;
+  menuBtn.classList.add('on');
+}
+
+menuBtn.addEventListener('click', toggleMainMenu);
 document.addEventListener('pointerdown', (e) => {
-  const t = e.target as Node;
-  if (!treesMenu.hidden && !treesMenu.contains(t) && !$('#trees-btn').contains(t)) closeTreesMenu();
-});
-$('#trees-btn').addEventListener('click', (e) => {
-  if (treesMenu.hidden) void openTreesMenu(e.currentTarget as HTMLElement);
-  else closeTreesMenu();
+  const target = e.target as Node;
+  if (mainMenu.hidden || mainMenu.contains(target) || subMenu?.contains(target) || menuBtn.contains(target)) return;
+  closeMainMenu();
 });
 
 // ------------------------------------------------------------------- Theme and language
 
-const themeBtn = $('#theme-btn');
-function renderTheme(): void {
-  const light = document.documentElement.dataset.theme === 'light';
-  themeBtn.replaceChildren(icon(light ? 'moon' : 'sun', 16));
-  themeBtn.title = light ? t('tool.toDark') : t('tool.toLight');
-}
 function toggleTheme(): void {
-  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  const next = isDark() ? 'light' : 'dark';
   // Clean switch: without transitions, no moment where text and background clash.
   document.documentElement.classList.add('no-transition');
   document.documentElement.dataset.theme = next;
@@ -635,16 +710,13 @@ function toggleTheme(): void {
   } catch {
     /* private browsing: the choice simply isn't remembered */
   }
-  renderTheme();
 }
-renderTheme();
 
-const langBtn = $('#lang-btn');
-langBtn.replaceChildren(icon('language', 15), h('span', {}, lang === 'fr' ? 'EN' : 'FR'));
-langBtn.title = t('tool.lang');
 /** Switches language: saves pending work, then reloads so every text is redrawn. */
-async function toggleLang(): Promise<void> {
-  saveLang(lang === 'fr' ? 'en' : 'fr');
+async function switchLang(next: Lang): Promise<void> {
+  closeMainMenu();
+  if (next === lang) return;
+  saveLang(next);
   await saver.flush();
   location.reload();
 }
@@ -652,8 +724,6 @@ async function toggleLang(): Promise<void> {
 const actions: Record<string, () => void> = {
   undo,
   redo,
-  theme: toggleTheme,
-  lang: () => void toggleLang(),
   fit: () => board.fit(),
   focusMain: () => {
     const id = M.mainPerson(tree);
@@ -690,7 +760,7 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape') {
     if (pick) cancelPick();
     else if (!menu.hidden) closeMenu();
-    else if (!treesMenu.hidden) closeTreesMenu();
+    else if (!mainMenu.hidden) closeMainMenu();
     else if (typing) (e.target as HTMLElement).blur();
     else select(null);
   }
