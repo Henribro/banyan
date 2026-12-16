@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# Vos arbres restent chez vous : on ne les pousse jamais dans le dépôt de l'app.
+*.banyan.json
+mes-arbres/
+.DS_Store
+
+# Les arbres de famille restent sur la machine.
+arbres/
