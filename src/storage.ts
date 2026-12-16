@@ -57,6 +57,9 @@ export const loadTree = async (id: string): Promise<Tree> => parseTree(await (aw
 
 export const deleteTree = async (id: string): Promise<void> => void (await call(url(id), { method: 'DELETE' }));
 
+/** Shows the folder holding the trees in the system's file manager. */
+export const revealData = async (): Promise<void> => void (await call('/api/reveal', { method: 'POST' }));
+
 /**
  * Saves in the background, shortly after each change. Writes happen one at a
  * time, in order; on failure, we retry.

@@ -1,5 +1,7 @@
 node_modules/
 dist/
+build/
+release/
 .DS_Store
 
 # Family trees stay on the machine: they never go into the app's repository.

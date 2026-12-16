@@ -9,6 +9,7 @@
 //   DELETE /api/trees/:id       → moves the tree to trees/.trash/
 //   POST   /api/photos          { type, data (base64) } → { id }
 //   GET    /api/photos/:id      → the image
+//   POST   /api/reveal          → opens the data folder in the file manager
 //
 // Photos: all in a single file, trees/photos.jsonl, one photo per line
 // ({ id, type, data } in base64). Lines are only ever appended: nothing is
@@ -21,6 +22,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { spawn } from 'node:child_process';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,80}$/;
 const MAX_BODY = 50 * 1024 * 1024;
@@ -59,6 +61,19 @@ function readBody(req) {
 }
 
 const exists = (p) => fs.access(p).then(() => true, () => false);
+
+/** Opens a URL in the browser, or a folder in the file manager. */
+export function openPath(target) {
+  const [cmd, args] =
+    process.platform === 'darwin' ? ['open', [target]]
+    : process.platform === 'win32' ? ['explorer', [target]]
+    : ['xdg-open', [target]];
+  try {
+    spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+  } catch {
+    /* nothing to open it with */
+  }
+}
 const today = () => new Date().toISOString().slice(0, 10);
 
 /**
@@ -225,6 +240,11 @@ export function createApi(dataDir) {
     try {
       if (url.pathname === '/api/ping') return send(res, 200, { app: 'banyan' }), true;
       if (url.pathname === '/api/trees' && req.method === 'GET') return send(res, 200, await list()), true;
+      if (url.pathname === '/api/reveal' && req.method === 'POST') {
+        await fs.mkdir(dataDir, { recursive: true });
+        openPath(dataDir);
+        return send(res, 204), true;
+      }
 
       if (url.pathname === '/api/photos' && req.method === 'POST') {
         if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) {

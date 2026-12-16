@@ -637,6 +637,7 @@ async function fillTreesMenu(box: HTMLElement): Promise<void> {
       item('newTree', t('trees.new'), () => void newTree()),
       item('import', t('trees.import'), () => void importFile()),
       treeId ? item('export', t('trees.export'), () => S.exportTree({ ...tree, name: treeName })) : null,
+      item('folder', t('trees.openFolder'), () => void S.revealData().catch((e) => toast((e as Error).message, true))),
       treeId ? item('trash', t('trees.delete'), () => void deleteCurrent(), 'danger') : null,
     ].filter((x) => x !== null),
   );

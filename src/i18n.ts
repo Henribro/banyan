@@ -44,10 +44,11 @@ const en = {
   'trees.new': 'New tree',
   'trees.import': 'Import a file…',
   'trees.export': 'Export this tree',
+  'trees.openFolder': 'Open my trees folder',
   'trees.delete': 'Delete this tree',
   'trees.people.one': '{n} person',
   'trees.people.other': '{n} people',
-  'trees.confirmDelete': 'Delete “{name}”? It will be moved to Banyan’s trash (trees/.trash folder).',
+  'trees.confirmDelete': 'Delete “{name}”? It will be moved to Banyan’s trash (the .trash folder, see “Open my trees folder”).',
 
   // Add menu
   'rel.parent': 'Parent',
@@ -186,10 +187,11 @@ const fr: Record<Key, string> = {
   'trees.new': 'Nouvel arbre',
   'trees.import': 'Importer un fichier…',
   'trees.export': 'Exporter cet arbre',
+  'trees.openFolder': 'Ouvrir le dossier de mes arbres',
   'trees.delete': 'Supprimer cet arbre',
   'trees.people.one': '{n} personne',
   'trees.people.other': '{n} personnes',
-  'trees.confirmDelete': 'Supprimer « {name} » ? Il sera rangé dans la corbeille de Banyan (dossier trees/.trash).',
+  'trees.confirmDelete': 'Supprimer « {name} » ? Il sera rangé dans la corbeille de Banyan (dossier .trash, voir « Ouvrir le dossier de mes arbres »).',
 
   'rel.parent': 'Parent',
   'rel.parent.M': 'Père',

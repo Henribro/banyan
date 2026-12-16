@@ -5,25 +5,34 @@ See and build a family tree, card by card. The app is available in English and F
 The banyan is a fig tree whose branches grow roots down to the ground that become
 new trunks: it reconnects with itself, like a family over the long run.
 
-> **En français** — Installez [Node.js](https://nodejs.org) (version 20 ou plus), puis
-> double-cliquez sur `start.command` (Mac ; si le Mac refuse : clic droit > Ouvrir),
-> `start.bat` (Windows) ou `start.sh` (Linux). Banyan s'ouvre dans le navigateur ; laissez
-> la petite fenêtre ouverte pendant que vous travaillez. Tout est enregistré
-> automatiquement dans le dossier `trees/`. L'app s'affiche en français si votre navigateur
+> **En français** — Téléchargez le fichier de votre système dans les
+> [Releases](https://github.com/Henribro/banyan/releases/latest), décompressez-le et
+> double-cliquez sur **Banyan** : rien d'autre à installer. Banyan s'ouvre dans le
+> navigateur ; laissez la petite fenêtre ouverte pendant que vous travaillez. Au premier
+> lancement sur Mac : Réglages Système → Confidentialité et sécurité → **Ouvrir quand même**.
+> Tout est enregistré automatiquement (menu ☰ → Mes arbres → Ouvrir le dossier de mes arbres). L'app s'affiche en français si votre navigateur
 > est en français ; le menu **☰** en haut à gauche permet de changer de langue.
 
 ## Using Banyan
 
-You need [Node.js](https://nodejs.org) (version 20 or later) installed on the machine, once.
+**Download the app** for your system from the
+[latest release](https://github.com/Henribro/banyan/releases/latest), unzip it and
+double-click **Banyan**. Nothing else to install: it's a single file with everything inside.
 
-1. Clone this repository (or download it as a zip).
-2. Double-click the start script:
-   - **macOS**: `start.command` (if the Mac refuses, right-click > Open)
-   - **Windows**: `start.bat`
-   - **Linux**: `start.sh`
+| System | File |
+|---|---|
+| Mac (Apple Silicon) | `banyan-macos-arm64.zip` |
+| Mac (Intel) | `banyan-macos-x64.zip` |
+| Windows | `banyan-windows-x64.zip` |
+| Linux | `banyan-linux-x64.tar.gz` |
 
-The browser opens on Banyan. Keep the script's small window open while you work;
-close it to stop Banyan.
+The browser opens on Banyan. Keep the small window open while you work; close it to stop
+Banyan. The app isn't signed with a paid certificate, so on first launch:
+- **macOS**: System Settings → Privacy & Security → **Open Anyway** (once);
+- **Windows**: SmartScreen → **More info → Run anyway**.
+
+**Or run it from the source**, with [Node.js](https://nodejs.org) 20+ installed: clone this
+repository and double-click `start.command` (macOS), `start.bat` (Windows) or `start.sh` (Linux).
 
 - **Drag**: move around · **wheel**: zoom
 - **Hover a card** then **+**: add a parent, a sibling, a child or a partner
@@ -44,12 +53,17 @@ close it to stop Banyan.
 ### Your data
 
 Everything is saved automatically, on every change: there's nothing to save by hand.
-Each tree is a file in the project's **`trees/`** folder, and all photos are in a
-single file, `trees/photos.jsonl`.
+Each tree is a file in the data folder, and all photos are in a single file, `photos.jsonl`.
+Menu ☰ → My trees → **Open my trees folder** shows it.
 
-- `trees/.backups/`: one copy of each tree per day, just in case.
-- `trees/.trash/`: deleted trees; nothing is ever permanently erased.
-- The `trees/` folder is ignored by git: your family data doesn't end up in the
+- Downloaded app: `~/Library/Application Support/Banyan` (macOS), `%APPDATA%\Banyan`
+  (Windows), `~/.local/share/banyan` (Linux).
+- Run from the source: the `trees/` folder of the repository.
+- To use another folder: set the `BANYAN_DATA` environment variable.
+
+- `.backups/`: one copy of each tree per day, just in case.
+- `.trash/`: deleted trees; nothing is ever permanently erased.
+- The repository's `trees/` folder is ignored by git: your family data doesn't end up in the
   repository by accident. To pass a tree on, use "Export this tree" (the exported
   file contains its photos), then "Import a file" on the other side.
 - Earlier versions used an `arbres/` folder: it is moved into `trees/` automatically
@@ -57,9 +71,9 @@ single file, `trees/photos.jsonl`.
 
 ### Storage format
 
-- `trees/<id>.json`: one tree (people and families). A person with a photo only keeps
+- `<id>.json`: one tree (people and families). A person with a photo only keeps
   the photo's id (`"photo": "a9839f…"`).
-- `trees/photos.jsonl`: all photos, one per line (`{ id, type, data }`, image in
+- `photos.jsonl`: all photos, one per line (`{ id, type, data }`, image in
   base64). The id is derived from the image content: a given photo is stored only once.
   Lines are only ever appended, never rewritten, so renaming someone doesn't touch the
   photos and an interruption can only damage a single line. Removing a photo from a
@@ -84,7 +98,15 @@ npm install
 npm run dev     # development server (also saves to trees/)
 npm run build   # regenerates banyan.html, to be committed: it's what the scripts serve
 npm start       # starts Banyan the way the start scripts do
+npm run app     # builds the single executable for this system, in release/
 ```
+
+Releases: pushing a tag (`git tag v0.2.0 && git push origin v0.2.0`) makes the
+[Release workflow](.github/workflows/release.yml) build the executables on macOS, Windows
+and Linux and publish them. They are Node
+[single executable applications](https://nodejs.org/api/single-executable-applications.html):
+the Node runtime, the server and `banyan.html` in one file
+([scripts/build-app.mjs](scripts/build-app.mjs)).
 
 Code: `src/model.ts` (data and rules), `src/layout.ts` (generations and placement),
 `src/board.ts` (cards, links, panning and zoom), `src/storage.ts` (autosave),

@@ -1,0 +1,50 @@
+# Builds the ready-to-run Banyan executables and publishes them as a GitHub Release.
+#
+# To publish a version: git tag v0.1.0 && git push origin v0.1.0
+# "Run workflow" (manual) only builds, and leaves the files as downloadable artifacts.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # One executable per system: Apple Silicon Mac, Intel Mac, Windows, Linux.
+        os: [macos-14, macos-15-intel, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: banyan-${{ matrix.os }}
+          path: release/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" release/* --title "Banyan $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
