@@ -21,14 +21,19 @@ export interface Person {
   birthPlace?: string;
   deathDate?: string;
   deathPlace?: string;
+  occupation?: string;
   notes?: string;
+  /** Flagged as needing a check (doubtful information, to confirm). */
+  verify?: boolean;
   /** Id of the photo in trees/photos.jsonl (derived from its content). */
   photo?: string;
 }
 
 export type PersonField = Exclude<keyof Person, 'id' | 'sex'>;
+/** The fields typed as text. */
+export type TextField = Exclude<PersonField, 'verify'>;
 export const PERSON_FIELDS: PersonField[] = [
-  'firstName', 'lastName', 'birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'notes', 'photo',
+  'firstName', 'lastName', 'birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'occupation', 'notes', 'photo', 'verify',
 ];
 
 export interface Family {
@@ -353,7 +358,7 @@ export function mergePeople(t: Tree, keep: string, drop: string): OpResult {
 
   for (const f of PERSON_FIELDS) {
     if (f === 'notes' && k.notes && d.notes) k.notes = `${k.notes}\n\n${d.notes}`;
-    else if (!k[f] && d[f]) k[f] = d[f];
+    else if (!k[f] && d[f]) (k as unknown as Record<string, unknown>)[f] = d[f];
   }
 
   const pk = parentFamily(tt, keep);

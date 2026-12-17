@@ -40,13 +40,23 @@ repository and double-click `start.command` (macOS), `start.bat` (Windows) or `s
 - **Click** a card: its details · **double-click**: center it
 - **Photo**: in the details panel, click the frame; or drop an image straight onto a
   card. It is cropped to a square automatically.
+- **Details panel**: each list (parents, partners, children, siblings) has quick buttons to
+  add one (♂ ♀ non-binary) or link someone already in the tree
+- **To check** (switch in the details): flags a person whose information needs confirming;
+  an orange flag shows on their card, and ☰ → To check lists them all
 - **Main person** (gold border): the first person entered by default; change it from their details
-- **Bottom right**: center on the main person · show the whole tree
+- **Bottom right**: direct ancestors only (hides the siblings and their families) · center on
+  the main person · show the whole tree
+- **Generations**: one row per generation, with its range of birth years on the left. Rows come
+  from the family links; separate trees in one file are aligned using birth years
 - **Delete** asks no confirmation: "Undo" in the message, or Ctrl+Z, brings the person back
 - **Ctrl+Z / Ctrl+Shift+Z**: undo / redo
 - **Tree name** (top): click it to rename
 - **☰ menu** (top left):
   - **My trees**: switch tree, create, import, export or delete one
+  - **To check**: the flagged people, click one to go to them
+  - **Couples**: woman on the left (default), man on the left, or whatever crosses the fewest lines
+  - **Direct ancestors only**: same as the bottom-right button
   - **Language**: French or English; the browser's by default, then the last one chosen
   - **Dark theme**: on or off; the system's by default, then the last one chosen
 

@@ -4,7 +4,7 @@ import { Board } from './board';
 import * as S from './storage';
 import { sampleTree } from './sample';
 import { IconName, hydrateIcons, icon } from './icons';
-import { avatar } from './avatar';
+import { SEX_ICON, avatar } from './avatar';
 import { Key, LANG_NAMES, Lang, lang, plural, saveLang, t, translatePage } from './i18n';
 
 // ------------------------------------------------------------ Small DOM helpers
@@ -73,11 +73,82 @@ const board = new Board($('#viewport'), {
   },
 });
 
+// View settings, remembered by the browser (they don't change the tree itself).
+const stored = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const store = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* private browsing: not remembered */
+  }
+};
+const COUPLE_SIDES = ['F', 'M', 'free'] as const;
+type CoupleSetting = (typeof COUPLE_SIDES)[number];
+let coupleSetting: CoupleSetting = (COUPLE_SIDES as readonly string[]).includes(stored('banyan.couples') ?? '')
+  ? (stored('banyan.couples') as CoupleSetting)
+  : 'F';
+board.layout.coupleSide = coupleSetting === 'free' ? null : coupleSetting;
+let lineageOnly = stored('banyan.lineage') === '1';
+$('#lineage-btn').classList.toggle('on', lineageOnly);
+
+/** The main person and their direct ancestors. */
+function lineage(t: M.Tree): Set<string> {
+  const main = M.mainPerson(t);
+  const keep = new Set<string>();
+  const stack = main ? [main] : [];
+  while (stack.length) {
+    const id = stack.pop()!;
+    if (keep.has(id)) continue; // pedigree collapse: an ancestor reached twice
+    keep.add(id);
+    stack.push(...M.parentsOf(t, id));
+  }
+  return keep;
+}
+
+/** What the board shows: the whole tree, or only the direct line. */
+function visibleTree(t: M.Tree): M.Tree {
+  if (!lineageOnly) return t;
+  const keep = lineage(t);
+  const families: M.Tree['families'] = {};
+  for (const f of Object.values(t.families)) {
+    const parents = f.parents.filter((id) => keep.has(id));
+    const children = f.children.filter((id) => keep.has(id));
+    if (parents.length || children.length) families[f.id] = { ...f, parents, children };
+  }
+  const people = Object.fromEntries([...keep].map((id) => [id, t.people[id]]));
+  return { ...t, people, families };
+}
+
+function setLineageOnly(on: boolean, quiet = false): void {
+  if (on === lineageOnly) return;
+  lineageOnly = on;
+  store('banyan.lineage', on ? '1' : '0');
+  if (on && selected && !lineage(tree).has(selected)) select(null);
+  $('#lineage-btn').classList.toggle('on', on);
+  show(tree);
+  if (!on && !quiet) toast(t('toast.lineageOff'));
+  const main = M.mainPerson(tree);
+  if (on && main) board.focus(main);
+}
+
+function setCouples(next: CoupleSetting): void {
+  coupleSetting = next;
+  store('banyan.couples', next);
+  board.layout.coupleSide = next === 'free' ? null : next;
+  show(tree);
+}
+
 /** Shows a new state of the tree (without touching the history). */
 function show(next: M.Tree, anchor?: string): void {
   tree = next;
   if (selected && !tree.people[selected]) selected = null;
-  board.setTree(tree, anchor);
+  board.setTree(visibleTree(tree), anchor);
   board.setSelected(selected);
   board.setMain(M.mainPerson(tree));
   if (softPanel) refreshPanelHead();
@@ -139,7 +210,7 @@ function openTree(t: M.Tree, id: string | null, name = t.name ?? ''): void {
   closeMenu();
   cancelPick();
   tree = t;
-  board.load(t);
+  board.load(visibleTree(t));
   show(t);
 }
 
@@ -160,6 +231,8 @@ function redo(): void {
 
 function select(id: string | null, focusFirstField = false): void {
   selected = id;
+  // Someone outside the direct line (just added, or picked in a list): show everything again.
+  if (id && lineageOnly && !lineage(tree).has(id)) setLineageOnly(false);
   board.setSelected(id);
   renderPanel();
   if (focusFirstField) panel.querySelector<HTMLInputElement>('[data-key="firstName"]')?.focus();
@@ -224,6 +297,15 @@ function choose(id: string, rel: M.Relation, what: What, unionId?: string): void
   }
   const created = run(() => M.addRelative(tree, id, rel, what, unionId), id);
   if (created) select(created, true);
+}
+
+/** Adds a relative from a button outside the menu (the panel's lists). */
+function quickAdd(id: string, rel: M.Relation, what: What, button: HTMLElement): void {
+  const choices = rel === 'child' ? M.childUnionChoices(tree, id) : null;
+  if (!choices) return choose(id, rel, what);
+  // Several unions: ask with which partner, in the menu, next to the button.
+  openMenu(id, button);
+  showUnionChoices(id, what, choices);
 }
 
 function showUnionChoices(id: string, what: What, choices: M.UnionChoice[]): void {
@@ -343,7 +425,7 @@ function renderPanel(): void {
   const p = tree.people[id];
   const active = (document.activeElement as HTMLElement | null)?.dataset?.key;
 
-  const field = (key: M.PersonField, label: string, placeholder = '') =>
+  const field = (key: M.TextField, label: string, placeholder = '') =>
     h(
       'label',
       { class: 'field' },
@@ -355,13 +437,38 @@ function renderPanel(): void {
         onchange: (e: Event) => editField(id, { [key]: (e.target as HTMLInputElement).value.trim() }),
       }),
     );
-  const chips = (title: string, ids: string[]) =>
-    ids.length
-      ? h(
+  // A list of relatives, with quick buttons to add one (son, daughter…) right there.
+  const chips = (title: string, rel: M.Relation, ids: string[]) => {
+    const disabled = rel === 'parent' && ids.length >= 2;
+    const add = (what: What, content: Child, cls = '') =>
+      h(
+        'button',
+        {
+          class: `add-rel ${cls}`,
+          disabled,
+          title: what === 'link' ? t('menu.linkExisting') : t('list.add', { who: relText(rel, what) }),
+          onclick: (e: Event) => quickAdd(id, rel, what, e.currentTarget as HTMLElement),
+        },
+        content,
+      );
+    return h(
+      'div',
+      { class: 'rel' },
+      h(
+        'div',
+        { class: 'rel-head' },
+        h('h4', {}, title),
+        h(
           'div',
-          { class: 'rel' },
-          h('h4', {}, title),
-          h(
+          { class: 'rel-add' },
+          add('M', icon('male', 13), 'm'),
+          add('F', icon('female', 13), 'f'),
+          add('X', icon('nonBinary', 13), 'x'),
+          add('link', icon('link', 13)),
+        ),
+      ),
+      ids.length
+        ? h(
             'div',
             { class: 'chips' },
             ...ids.map((r) =>
@@ -377,9 +484,10 @@ function renderPanel(): void {
                 name(r),
               ),
             ),
-          ),
-        )
-      : null;
+          )
+        : h('div', { class: 'none' }, t('list.none')),
+    );
+  };
 
   panel.replaceChildren(
     h(
@@ -427,6 +535,20 @@ function renderPanel(): void {
       field('deathDate', t('field.deathDate')),
       field('deathPlace', t('field.deathPlace')),
     ),
+    h('div', { class: 'grid one' }, field('occupation', t('field.occupation'))),
+    h(
+      'button',
+      {
+        class: 'verify-toggle' + (p.verify ? ' on' : ''),
+        role: 'switch',
+        ariaChecked: String(!!p.verify),
+        title: t('field.verify.title'),
+        onclick: () => edit(id, { verify: p.verify ? undefined : true }),
+      },
+      icon('flag', 15),
+      h('span', { class: 'grow' }, t('field.verify')),
+      h('span', { class: 'switch' + (p.verify ? ' on' : '') }),
+    ),
     h(
       'label',
       { class: 'field' },
@@ -438,12 +560,10 @@ function renderPanel(): void {
         onchange: (e: Event) => editField(id, { notes: (e.target as HTMLTextAreaElement).value.trim() }),
       }),
     ),
-    ...[
-      chips(t('list.parents'), M.parentsOf(tree, id)),
-      chips(t('list.spouses'), M.spousesOf(tree, id)),
-      chips(t('list.children'), M.childrenOf(tree, id)),
-      chips(t('list.siblings'), M.siblingsOf(tree, id)),
-    ].filter((c): c is HTMLDivElement => c !== null),
+    chips(t('list.parents'), 'parent', M.parentsOf(tree, id)),
+    chips(t('list.spouses'), 'spouse', M.spousesOf(tree, id)),
+    chips(t('list.children'), 'child', M.childrenOf(tree, id)),
+    chips(t('list.siblings'), 'sibling', M.siblingsOf(tree, id)),
     h(
       'div',
       { class: 'actions' },
@@ -656,6 +776,46 @@ function fillLangMenu(box: HTMLElement): void {
   );
 }
 
+function fillCouplesMenu(box: HTMLElement): void {
+  const ICON: Record<CoupleSetting, IconName> = { F: 'female', M: 'male', free: 'shuffle' };
+  box.replaceChildren(
+    ...COUPLE_SIDES.map((s) =>
+      h(
+        'button',
+        { class: 'item' + (s === coupleSetting ? ' current' : ''), onclick: () => (setCouples(s), closeMainMenu()) },
+        s === coupleSetting ? icon('check', 15) : h('span', { class: 'ic-space' }),
+        icon(ICON[s], 15),
+        t(`couples.${s}`),
+      ),
+    ),
+  );
+}
+
+/** People flagged "to check": click one to go to them. */
+function fillCheckMenu(box: HTMLElement): void {
+  const flagged = Object.values(tree.people).filter((p) => p.verify);
+  box.replaceChildren(
+    ...(flagged.length
+      ? flagged.map((p) =>
+          h(
+            'button',
+            {
+              class: 'item',
+              onclick: () => {
+                closeMainMenu();
+                select(p.id);
+                board.focus(p.id);
+              },
+            },
+            icon(SEX_ICON[p.sex], 15),
+            h('span', { class: 'tname' }, M.displayName(p)),
+            h('span', { class: 'count' }, M.lifespan(p)),
+          ),
+        )
+      : [h('div', { class: 'empty-note' }, t('toCheck.none'))]),
+  );
+}
+
 function renderMainMenu(): void {
   const withSub = (ic: IconName, label: string, key: string, fill: (box: HTMLElement) => Promise<void> | void, hint?: string) => {
     const el = menuItem(ic, label, [hint ? h('span', { class: 'hint' }, hint) : null, icon('chevronRight', 14)]);
@@ -667,6 +827,18 @@ function renderMainMenu(): void {
   const plain = (el: HTMLElement) => (el.addEventListener('pointerenter', closeSubMenu), el);
   mainMenu.replaceChildren(
     withSub('trees', t('trees.title'), 'trees', fillTreesMenu),
+    withSub('flag', t('menu.toCheck'), 'check', fillCheckMenu, String(Object.values(tree.people).filter((p) => p.verify).length || '')),
+    withSub('couple', t('menu.couples'), 'couples', fillCouplesMenu, t(`couples.${coupleSetting}`)),
+    plain(
+      menuItem('lineage', t('menu.lineage'), [h('span', { class: 'switch' + (lineageOnly ? ' on' : '') })], {
+        role: 'switch',
+        ariaChecked: String(lineageOnly),
+        onclick: () => {
+          setLineageOnly(!lineageOnly);
+          renderMainMenu();
+        },
+      }),
+    ),
     withSub('language', t('menu.language'), 'lang', fillLangMenu, LANG_NAMES[lang]),
     plain(
       menuItem('moon', t('menu.darkTheme'), [h('span', { class: 'switch' + (isDark() ? ' on' : '') })], {
@@ -726,6 +898,7 @@ const actions: Record<string, () => void> = {
   undo,
   redo,
   fit: () => board.fit(),
+  lineage: () => setLineageOnly(!lineageOnly),
   focusMain: () => {
     const id = M.mainPerson(tree);
     if (id) board.focus(id, 1);

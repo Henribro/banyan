@@ -28,6 +28,7 @@ export class Board {
   readonly layout = new Layout();
 
   private world = document.createElement('div');
+  private bands = document.createElement('div');
   private svg = document.createElementNS(SVG, 'svg');
   private cards = new Map<string, CardView>();
   private links: { fam: Family; path: SVGPathElement; couple: SVGPathElement }[] = [];
@@ -46,7 +47,8 @@ export class Board {
     el.classList.add('board');
     this.world.className = 'world';
     this.svg.classList.add('links');
-    this.world.append(this.svg);
+    this.bands.className = 'bands';
+    this.world.append(this.bands, this.svg);
     el.append(this.world);
 
     let drag: { x: number; y: number; moved: boolean } | null = null;
@@ -116,6 +118,7 @@ export class Board {
       }
       this.styleCard(c.el, p);
     }
+    this.drawBands(t);
 
     this.svg.replaceChildren();
     this.links = Object.values(t.families).map((fam) => {
@@ -172,7 +175,7 @@ export class Board {
     } else {
       const xs = ids.map((id) => this.layout.x.get(id)!);
       const ys = ids.map((id) => this.layout.y(id));
-      const x0 = Math.min(...xs) - CARD_W / 2, x1 = Math.max(...xs) + CARD_W / 2;
+      const x0 = Math.min(...xs) - CARD_W / 2 - 110, x1 = Math.max(...xs) + CARD_W / 2;
       const y0 = Math.min(...ys) - CARD_H / 2, y1 = Math.max(...ys) + CARD_H / 2;
       const k = Math.min(1.1, (width - 120) / (x1 - x0), (height - 160) / (y1 - y0));
       this.camGoal = { k, tx: width / 2 - ((x0 + x1) / 2) * k, ty: height / 2 + 20 - ((y0 + y1) / 2) * k };
@@ -206,7 +209,11 @@ export class Board {
     text.append(document.createElement('div'), document.createElement('div'));
     text.children[0].className = 'name';
     text.children[1].className = 'dates';
-    el.append(avatar(this.tree.people[id], AVATAR), text, plus);
+    const flag = document.createElement('span');
+    flag.className = 'flag';
+    flag.title = t('field.verify');
+    flag.append(icon('flag', 11));
+    el.append(avatar(this.tree.people[id], AVATAR), text, plus, flag);
     // Dropping an image on a card makes it the person's photo.
     el.addEventListener('dragover', (e) => {
       if (!e.dataTransfer?.types.includes('Files')) return;
@@ -229,11 +236,46 @@ export class Board {
     el.classList.toggle('unknown', isUnknown(p));
     el.classList.toggle('selected', p.id === this.selected);
     el.classList.toggle('main', p.id === this.main);
+    el.classList.toggle('verify', !!p.verify);
     fillAvatar(el.children[0] as HTMLElement, p, AVATAR);
     const text = el.children[1];
     text.children[0].textContent = displayName(p);
-    text.children[1].textContent = lifespan(p);
-    el.title = displayName(p);
+    text.children[1].textContent = [lifespan(p), p.occupation].filter(Boolean).join(' · ');
+    el.title = [displayName(p), p.occupation, p.verify ? `⚑ ${t('field.verify')}` : ''].filter(Boolean).join('\n');
+  }
+
+  /**
+   * One band per generation, every other one lightly shaded, with the range of
+   * birth years of the row on the left: generations read at a glance.
+   */
+  private drawBands(t: Tree): void {
+    const L = this.layout;
+    const ids = Object.keys(t.people);
+    this.bands.replaceChildren();
+    if (!ids.length) return;
+    const xs = ids.map((id) => L.x.get(id)!);
+    const left = Math.min(...xs) - CARD_W / 2 - 40;
+    const right = Math.max(...xs) + CARD_W / 2 + 40;
+    const rows = new Map<number, number[]>();
+    for (const id of ids) {
+      const l = L.levels.get(id) ?? 0;
+      const y = t.people[id].birthDate?.match(/\d{4}/)?.[0];
+      rows.set(l, [...(rows.get(l) ?? []), ...(y ? [Number(y)] : [])]);
+    }
+    for (const [l, years] of rows) {
+      const band = document.createElement('div');
+      band.className = 'band' + (l % 2 ? ' odd' : '');
+      band.style.transform = `translate(${left}px, ${l * ROW_H - ROW_H / 2}px)`;
+      band.style.width = `${right - left}px`;
+      band.style.height = `${ROW_H}px`;
+      if (years.length) {
+        const a = Math.min(...years), b = Math.max(...years);
+        const label = document.createElement('span');
+        label.textContent = a === b ? String(a) : `${a} – ${b}`;
+        band.append(label);
+      }
+      this.bands.append(band);
+    }
   }
 
   private cardAt(e: MouseEvent): string | null {

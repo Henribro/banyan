@@ -9,3 +9,4 @@ trees/
 arbres/
 *.banyan.json
 mes-arbres/
+.claude/
